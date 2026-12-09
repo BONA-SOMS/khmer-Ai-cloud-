@@ -1,28 +1,28 @@
 # BONA CLOUD AI
 
-Mobile-first black-and-white liquid-glass AI workspace.
+Mobile-first liquid-glass AI workspace for Android and desktop.
 
-## Included in this first build
-- Responsive chat interface and browser-local chat history.
-- Anthropic Claude and configurable OpenAI-compatible FreeLLM server proxy.
-- Provider model selector and black/white appearance settings.
-- Local file picker UI and PWA manifest.
-
-## Not connected yet
-- File selection is local only. Cloud storage, resumable large uploads, and image/video/document analysis are not implemented.
-- The upload endpoint is a stub and does not save files.
-- Android screen sharing, floating overlay, voice, and touch automation are not implemented; these need a native Android companion and explicit OS permissions.
-- Production hosting needs HTTPS, authentication, rate limiting, and persistent storage.
+## Current release
+- Black / white appearance options and accent color.
+- Chat interface with local browser chat history.
+- Anthropic Claude and OpenAI-compatible FreeLLM server proxy.
+- Owner-managed access-password screen.
+- Signed, HTTP-only, SameSite session cookie.
+- Provider API keys stay on the Node.js server, never in frontend code.
+- No app-imposed daily or monthly message quota. AI providers may still enforce their own usage limits and billing.
 
 ## Run
-1. Install Node.js 18+.
-2. Run npm install.
-3. Copy .env.example to .env and add provider keys privately.
-4. Run npm run build.
-5. Run npm start.
+Requires Node.js 20+.
 
-For development, run npm run dev and run the API server separately. Never put real API keys in frontend files or GitHub commits.
+```bash
+npm install
+npm run build
+npm start
+```
 
-## Environment
-- ANTHROPIC_API_KEY and optional ANTHROPIC_MODEL.
-- FREELLM_BASE_URL, FREELLM_API_KEY, and optional FREELLM_MODEL. FreeLLM endpoint must support OpenAI-compatible chat completions.
+Set private environment variables on your Node host. See [DEPLOYMENT.md](DEPLOYMENT.md) and [.env.example](.env.example). Never commit actual API keys, access passwords, or session secrets.
+
+## Important
+This is currently a protected web-app foundation. It is not yet a native Android APK. Cloud file storage and resumable uploads, file/media analysis, voice, Android screen sharing, floating overlay, and touch automation are not implemented. The upload endpoint explicitly reports that storage is not configured.
+
+Deploy as a Node.js service; GitHub Pages cannot run the Express API.
