@@ -52,12 +52,12 @@ jobs:
           import re
           path = Path("android/app/build.gradle")
           source = path.read_text()
-          match = re.search(r'buildTypes\\s*\\{[\\s\\S]*?\\brelease\\s*\\{', source)
+          match = re.search(r'buildTypes\s*\{[\s\S]*?\brelease\s*\{', source)
           if not match:
               raise SystemExit("Could not find the Android release build type")
           tail = source[match.end():]
-          if not re.match(r'\\s*signingConfig\\s+signingConfigs\\.debug\\b', tail):
-              source = source[:match.end()] + "\\n            signingConfig signingConfigs.debug" + source[match.end():]
+          if not re.match(r'\s*signingConfig\s+signingConfigs\.debug\b', tail):
+              source = source[:match.end()] + "\n            signingConfig signingConfigs.debug" + source[match.end():]
           path.write_text(source)
           PY
       - name: Build standalone release APK with embedded JavaScript bundle
