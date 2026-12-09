@@ -45,6 +45,21 @@ jobs:
         run: npm install
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
+      - name: Configure release APK signing for direct installation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          match = re.search(r'buildTypes\\s*\\{[\\s\\S]*?\\brelease\\s*\\{', source)
+          if not match:
+              raise SystemExit("Could not find the Android release build type")
+          tail = source[match.end():]
+          if not re.match(r'\\s*signingConfig\\s+signingConfigs\\.debug\\b', tail):
+              source = source[:match.end()] + "\\n            signingConfig signingConfigs.debug" + source[match.end():]
+          path.write_text(source)
+          PY
       - name: Build standalone release APK with embedded JavaScript bundle
         run: |
           cd android
