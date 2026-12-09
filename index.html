@@ -4,7 +4,42 @@
 body.light{background:#f0f0f0;color:#161616}body.light .rail,body.light .top{background:#ffffffdd}body.light .bubble{background:#fff;color:#111}body.light .composer{background:#ffffffdd}body.light textarea{color:#111}body.light .card,body.light .drop{background:#fff}body.light .card input:not([type=color]),body.light .card select{background:#fff;color:#111;border-color:#ccc}
 @media(max-width:620px){.rail{display:none}.main{margin:0;width:100%}.top{height:58px;padding:0 14px}.mobilebrand{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:bold;letter-spacing:1px}.mobilebrand .logo{width:30px;height:30px;font-size:17px;border-radius:9px}.status{display:none}.page{padding:30px 14px 12px}.heading h1{font-size:33px}.heading .muted{font-size:11px}.pill{font-size:8px;padding:7px}.msg{max-width:97%}.bubble p{font-size:12px}.settings{padding:32px 15px}.footer{font-size:8px}}
 </style></head><body><div class="layout"><aside class="rail"><div class="logo">B</div><button class="nav active" data-page="chat" aria-label="Chat">◫</button><button class="nav" data-page="files" aria-label="Files">▧</button><button class="nav" data-page="settings" aria-label="Settings">⚙</button><small>BONA</small></aside><main class="main"><header class="top"><div class="mobilebrand"><span class="logo">B</span>BONA CLOUD AI</div><div class="status"><span class="dot"></span>PRIVATE AI WORKSPACE</div><button class="gear" id="quickSettings" aria-label="Settings">⚙</button></header><section id="view" class="page"></section><footer class="footer">BONA CLOUD AI　·　EARLY ACCESS　·　API KEYS STAY SERVER-SIDE</footer></main></div><script>
-const $=s=>document.querySelector(s);let page="chat",messages=JSON.parse(localStorage.getItem("bona-chat")||"null")||[{role:"assistant",content:"Welcome to BONA CLOUD AI. Select your AI provider in Settings and send a message to begin."}],files=[];let provider=localStorage.getItem("bona-provider")||"anthropic",model=localStorage.getItem("bona-model")||"claude-3-5-haiku-latest",busy=false;
+const $=s=>document.querySelector(s);
+const authCss=document.createElement("style");
+authCss.textContent=`
+#authGate{position:fixed;inset:0;z-index:99;display:none;place-items:center;padding:22px;background:#050505ee;backdrop-filter:blur(24px)}
+#authGate .authbox{width:min(410px,100%);padding:28px;border:1px solid #ffffff25;border-radius:22px;background:linear-gradient(145deg,#202020f2,#0a0a0af5);box-shadow:0 25px 90px #0009}
+#authGate h2{font-size:27px;margin:12px 0 8px;letter-spacing:-1px}#authGate p{color:#999;font-size:12px;line-height:1.7}
+#authGate input{width:100%;padding:14px;border-radius:11px;border:1px solid #ffffff30;background:#111;color:white;margin:12px 0}
+#authGate button{width:100%;padding:13px;border:0;border-radius:11px;background:#eee;color:#111;font-weight:bold}
+#authError{min-height:18px;color:#ff9999!important}
+`;
+document.head.append(authCss);
+const authGate=document.createElement("div");authGate.id="authGate";
+authGate.innerHTML='<div class="authbox"><div class="logo">B</div><div class="eyebrow" style="margin-top:18px">PRIVATE CLOUD ACCESS</div><h2>Welcome to BONA.</h2><p>This workspace is protected. Enter the access password provided by the owner. Your AI provider keys are never stored on this device.</p><form id="authForm"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Access password" required><button id="authSubmit" type="submit">Unlock BONA CLOUD</button></form><p id="authError" role="status"></p></div>';
+document.body.append(authGate);
+async function startApp(){
+  try{
+    const r=await fetch("/api/session",{credentials:"same-origin"});
+    const d=await r.json();
+    if(d.authenticated){authGate.style.display="none";render();return;}
+  }catch(e){}
+  authGate.style.display="grid";
+  $("#authPassword").focus();
+}
+$("#authForm").onsubmit=async e=>{
+  e.preventDefault();
+  const btn=$("#authSubmit"),err=$("#authError");
+  btn.disabled=true;btn.textContent="Checking…";err.textContent="";
+  try{
+    const r=await fetch("/api/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#authPassword").value})});
+    const d=await r.json();
+    if(!r.ok)throw Error(d.error||"Access denied.");
+    $("#authPassword").value="";authGate.style.display="none";render();
+  }catch(e){err.textContent=e.message;}
+  finally{btn.disabled=false;btn.textContent="Unlock BONA CLOUD";}
+};
+let page="chat",messages=JSON.parse(localStorage.getItem("bona-chat")||"null")||[{role:"assistant",content:"Welcome to BONA CLOUD AI. Select your AI provider in Settings and send a message to begin."}],files=[];let provider=localStorage.getItem("bona-provider")||"anthropic",model=localStorage.getItem("bona-model")||"claude-3-5-haiku-latest",busy=false;
 function save(){localStorage.setItem("bona-chat",JSON.stringify(messages))}
 function nav(p){page=p;document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render()}
 document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>nav(b.dataset.page));$("#quickSettings").onclick=()=>nav("settings");
@@ -16,5 +51,5 @@ function drawFiles(){let a=$("#attachments");if(a)a.innerHTML=files.map((f,i)=>'
 function drawFileList(){let a=$("#fileList");if(a)a.innerHTML=files.map((f,i)=>'<div class="file">▧ <span>'+escapeHtml(f.name)+' · '+(f.size/1048576).toFixed(2)+' MB</span><button data-remove="'+i+'">Remove</button></div>').join("");a?.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{files.splice(+b.dataset.remove,1);drawFileList()})}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function send(){let input=$("#prompt"),message=input.value.trim();if(!message||busy)return;messages.push({role:"user",content:message});save();input.value="";drawMessages();busy=true;$("#send").disabled=true;$("#note").textContent="BONA is thinking…";try{let r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,provider,model,history:messages.slice(-13,-1)})});let d=await r.json();if(!r.ok)throw Error(d.error||"AI request failed");messages.push({role:"assistant",content:d.reply||"The provider returned an empty response."})}catch(e){messages.push({role:"assistant",content:"Connection issue: "+e.message+"\n\nCheck the server and its private provider settings."})}finally{busy=false;save();drawMessages();$("#send").disabled=false;$("#note").textContent="Enter to send · Shift + Enter for a new line"}}
-document.body.classList.toggle("light",localStorage.getItem("bona-theme")==="light");let ac=localStorage.getItem("bona-accent");if(ac)document.documentElement.style.setProperty("--accent",ac);render();
+document.body.classList.toggle("light",localStorage.getItem("bona-theme")==="light");let ac=localStorage.getItem("bona-accent");if(ac)document.documentElement.style.setProperty("--accent",ac);startApp();
 </script></body></html>
