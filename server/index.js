@@ -25,7 +25,8 @@ function createSession() {
   return payload+"."+sign(payload);
 }
 function validSession(req) {
-  const raw=req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE_NAME+"="))?.slice(COOKIE_NAME.length+1);
+  const bearer=req.headers.authorization?.startsWith("Bearer ")?req.headers.authorization.slice(7):"";
+  const raw=bearer || req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE_NAME+"="))?.slice(COOKIE_NAME.length+1);
   if(!raw)return false;
   const [payload,signature]=raw.split(".");
   if(!payload||!signature||!safeEqual(signature,sign(payload)))return false;
@@ -60,7 +61,7 @@ app.post("/api/login",loginLimiter,(req,res)=>{
   if(!safeEqual(supplied,expected))return res.status(401).json({error:"That access password is incorrect."});
   const https=req.secure || req.headers["x-forwarded-proto"]==="https";
   res.setHeader("Set-Cookie",COOKIE_NAME+"="+createSession()+"; HttpOnly; SameSite=Strict; Path=/; Max-Age="+SESSION_TTL+(https?"; Secure":""));
-  res.json({ok:true});
+  res.json({ok:true,token:createSession()});
 });
 app.post("/api/logout",(req,res)=>{res.setHeader("Set-Cookie",secureCookie(req));res.json({ok:true});});
 
