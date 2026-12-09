@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "BONA CLOUD AI",
+    "slug": "bona-cloud-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "bonacloud",
+    "android": {
+      "package": "com.bona.cloudai",
+      "versionCode": 1,
+      "permissions": []
+    },
+    "ios": {
+      "bundleIdentifier": "com.bona.cloudai",
+      "supportsTablet": true
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "apiBaseUrl": "https://YOUR-BONA-SERVER.example"
+    }
+  }
+}
